@@ -1,5 +1,84 @@
-# Bottle Online
-1. `node server.js` (Node 18+, no npm install needed), open http://localhost:3000
-2. Admin panel: http://localhost:3000/#admin — login `Admin`. Password is checked only on the server.
-   Change it in production: `ADMIN_USER=Admin ADMIN_PASS=new-password node server.js`
-3. Use HTTPS in production, otherwise the password travels in plain text.
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spin the Bottle</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#4a1d6b,#150a24);color:#fff;font:16px system-ui,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:480px;padding:20px;display:flex;flex-direction:column;gap:14px}
+h1{text-align:center;margin:10px 0}button,input,textarea{font:inherit;border-radius:12px;border:0;padding:12px}
+button{background:#ff4f8b;color:#fff;font-weight:600;cursor:pointer}button.alt{background:#ffffff22}
+input,textarea{background:#ffffff1a;color:#fff;width:100%}.row{display:flex;gap:8px}.row>*{flex:1}
+.lang button{padding:8px}.lang button.on{outline:2px solid #fff}.hide{display:none!important}
+#ring{position:relative;width:min(88vw,420px);aspect-ratio:1;margin:0 auto}
+.pl{position:absolute;transform:translate(-50%,-50%);background:#ffffff22;padding:6px 10px;border-radius:20px;font-size:14px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl.win{background:#ff4f8b}#bottle{position:absolute;inset:0;transition:transform 4s cubic-bezier(.15,.7,.1,1);cursor:pointer}
+#q{background:#ffffff1a;border-radius:16px;padding:16px;text-align:center;min-height:60px}
+#fx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:9}#fx div{width:260px;height:260px}
+.small{opacity:.7;font-size:13px;text-align:center}textarea{height:130px}
+</style></head><body><main>
+<div class="row lang" id="lang"><button data-l="ru">Русский</button><button data-l="az">Azərbaycan</button><button data-l="en">English</button></div>
+
+<section id="home"><h1 data-t="title"></h1>
+<div style="display:flex;flex-direction:column;gap:10px"><button id="play" data-t="play"></button>
+<button class="alt" id="toAdmin" data-t="admin"></button></div></section>
+
+<section id="setup" class="hide"><h1 data-t="players"></h1><div id="names" style="display:flex;flex-direction:column;gap:8px"></div>
+<div class="row" style="margin-top:10px"><button class="alt" id="add" data-t="add"></button><button id="start" data-t="start"></button></div>
+<button class="alt back" style="width:100%;margin-top:10px" data-t="back"></button></section>
+
+<section id="game" class="hide">
+<div id="ring"><svg id="bottle" viewBox="0 0 100 100"><g transform="translate(50 50)"><rect x="-4" y="-34" width="8" height="14" rx="2" fill="#7fe3a5"/><path d="M-4-22h8c0 8 8 10 8 22v30a6 6 0 0 1-6 6h-12a6 6 0 0 1-6-6V0c0-12 8-14 8-22z" fill="#2fb36b" stroke="#fff" stroke-width=".8"/><circle cy="14" r="5" fill="#ffffff55"/></g></svg></div>
+<p class="small" data-t="tap"></p><div id="q"></div>
+<div class="row" id="react" style="margin-top:8px"><button class="alt" data-a="like">👍</button><button class="alt" data-a="love">❤️</button><button class="alt" data-a="laugh">😂</button><button class="alt" data-a="thug">😎</button><button class="alt" data-a="down">👎</button></div>
+<button class="alt back" style="width:100%;margin-top:10px" data-t="back"></button></section>
+
+<section id="admin" class="hide"><h1 data-t="admin"></h1>
+<form id="login" style="display:flex;flex-direction:column;gap:8px"><input id="au" autocomplete="username" data-p="user"><input id="ap" type="password" autocomplete="current-password" data-p="pass"><button data-t="enter"></button></form>
+<div id="panel" class="hide" style="display:flex;flex-direction:column;gap:8px">
+<div id="st" class="small"></div>
+<div class="row lang" id="ql"><button data-l="ru">RU</button><button data-l="az">AZ</button><button data-l="en">EN</button></div>
+<textarea id="qt"></textarea><div class="small" data-t="onePerLine"></div><button id="save" data-t="save"></button></div>
+<div id="msg" class="small"></div>
+<button class="alt back" style="width:100%;margin-top:10px" data-t="back"></button></section>
+</main><div id="fx"><div></div></div>
+<script>
+const T={
+ru:{title:"Бутылочка",play:"Играть",admin:"Админ-панель",players:"Игроки",add:"+ Игрок",start:"Начать",back:"← Назад",tap:"Нажми на бутылочку, чтобы крутить",name:"Имя",user:"Логин",pass:"Пароль",enter:"Войти",save:"Сохранить",onePerLine:"Один вопрос на строку",bad:"Неверный логин или пароль",locked:"Слишком много попыток, подождите",saved:"Сохранено",spins:"Вращений",games:"Игр",min:"Минимум 2 игрока"},
+az:{title:"Butulka",play:"Oyna",admin:"Admin panel",players:"Oyunçular",add:"+ Oyunçu",start:"Başla",back:"← Geri",tap:"Fırlatmaq üçün butulkaya toxun",name:"Ad",user:"Login",pass:"Parol",enter:"Daxil ol",save:"Yadda saxla",onePerLine:"Hər sətirdə bir sual",bad:"Login və ya parol yanlışdır",locked:"Çox cəhd, bir az gözləyin",saved:"Yadda saxlandı",spins:"Fırlatma",games:"Oyun",min:"Ən azı 2 oyunçu"},
+en:{title:"Spin the Bottle",play:"Play",admin:"Admin panel",players:"Players",add:"+ Player",start:"Start",back:"← Back",tap:"Tap the bottle to spin",name:"Name",user:"Username",pass:"Password",enter:"Log in",save:"Save",onePerLine:"One question per line",bad:"Wrong username or password",locked:"Too many attempts, wait a bit",saved:"Saved",spins:"Spins",games:"Games",min:"At least 2 players"}};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let L=localStorage.lang||(['ru','az'].includes(navigator.language.slice(0,2))?navigator.language.slice(0,2):'en'),Q={en:[],ru:[],az:[]},players=[],rot=0,busy=false,token='',aq='ru';
+const t=k=>T[L][k];
+function applyLang(){document.documentElement.lang=L;localStorage.lang=L;$$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$$('[data-p]').forEach(e=>e.placeholder=t(e.dataset.p));
+ $$('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===L));$$('#names input').forEach((i,n)=>i.placeholder=t('name')+' '+(n+1));document.title=t('title')}
+$$('#lang button').forEach(b=>b.onclick=()=>{L=b.dataset.l;applyLang()});
+function show(id){$$('section').forEach(s=>s.classList.toggle('hide',s.id!==id));$('#msg').textContent=''}
+$$('.back').forEach(b=>b.onclick=()=>{location.hash='';show('home')});
+const ev=t=>fetch('/api/event',{method:'POST',body:JSON.stringify({t})}).catch(()=>{});
+fetch('/api/questions').then(r=>r.json()).then(q=>Q=q).catch(()=>{});
+function addName(v=''){const i=document.createElement('input');i.value=v;i.maxLength=14;$('#names').append(i);applyLang()}
+$('#play').onclick=()=>{if(!$('#names').children.length){addName();addName()}show('setup')};
+$('#add').onclick=()=>{if($('#names').children.length<12)addName()};
+$('#start').onclick=()=>{players=$$('#names input').map((i,n)=>i.value.trim()||t('name')+' '+(n+1));if(players.length<2)return;drawRing();$('#q').textContent='';ev('game');show('game')};
+function drawRing(){$$('.pl').forEach(e=>e.remove());const n=players.length;players.forEach((p,i)=>{const a=i*2*Math.PI/n,d=document.createElement('div');d.className='pl';d.textContent=p;d.style.left=50+44*Math.sin(a)+'%';d.style.top=50-44*Math.cos(a)+'%';$('#ring').append(d)})}
+$('#bottle').onclick=()=>{if(busy)return;busy=true;$$('.pl').forEach(e=>e.classList.remove('win'));$('#q').textContent='…';
+ const n=players.length,w=Math.floor(Math.random()*n),target=w*360/n;
+ rot+=360*5+((target-rot%360)+360)%360;$('#bottle').style.transform=`rotate(${rot}deg)`;ev('spin');
+ setTimeout(()=>{$$('.pl')[w].classList.add('win');const qs=Q[L]||[];$('#q').textContent=players[w]+': '+(qs.length?qs[Math.floor(Math.random()*qs.length)]:'');busy=false},4100)};
+$$('#react button').forEach(b=>b.onclick=()=>{const box=$('#fx div');box.innerHTML='';const a=lottie.loadAnimation({container:box,path:'anim/'+b.dataset.a+'.json',loop:false,autoplay:true});a.addEventListener('complete',()=>{a.destroy();box.innerHTML=''})});
+// admin
+$('#toAdmin').onclick=()=>{location.hash='admin';show('admin')};
+if(location.hash==='#admin')show('admin');
+$('#login').onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/login',{method:'POST',body:JSON.stringify({user:$('#au').value,pass:$('#ap').value})});
+ if(!r.ok){$('#msg').textContent=t(r.status===429?'locked':'bad');return}
+ token=(await r.json()).token;$('#ap').value='';$('#login').classList.add('hide');$('#panel').classList.remove('hide');loadPanel()};
+const H=()=>({Authorization:'Bearer '+token});
+async function loadPanel(){const s=await (await fetch('/api/admin/stats',{headers:H()})).json();$('#st').textContent=`${t('spins')}: ${s.spins} · ${t('games')}: ${s.games}`;
+ Q=await (await fetch('/api/questions')).json();showQ()}
+function showQ(){$$('#ql button').forEach(b=>b.classList.toggle('on',b.dataset.l===aq));$('#qt').value=(Q[aq]||[]).join('\n')}
+$$('#ql button').forEach(b=>b.onclick=()=>{Q[aq]=$('#qt').value.split('\n').map(s=>s.trim()).filter(Boolean);aq=b.dataset.l;showQ()});
+$('#save').onclick=async()=>{Q[aq]=$('#qt').value.split('\n').map(s=>s.trim()).filter(Boolean);
+ const r=await fetch('/api/admin/questions',{method:'PUT',headers:H(),body:JSON.stringify(Q)});$('#msg').textContent=r.ok?t('saved'):t('bad')};
+applyLang();
+</script></body></html>
